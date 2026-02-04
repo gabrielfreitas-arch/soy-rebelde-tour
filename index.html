@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RBD - Nossa Memória</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@700&family=Permanent+Marker&display=swap');
+
+        :root {
+            --rbd-red: #e30613;
+            --rbd-black: #000000;
+            --rbd-white: #ffffff;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Oswald', sans-serif;
+        }
+
+        body {
+            background-color: var(--rbd-red);
+            color: var(--rbd-white);
+            overflow-x: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .page {
+            display: none;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        .active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Botão Voltar Seta */
+        .back-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            position: absolute;
+            top: 20px;
+            left: 20px;
+        }
+
+        /* Página 1 - Senha */
+        .capa-img {
+            width: 200px;
+            height: 250px;
+            object-fit: cover;
+            border: 8px solid white;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            margin-bottom: 20px;
+        }
+
+        .pass-display {
+            background: rgba(0,0,0,0.5);
+            padding: 10px;
+            border-radius: 10px;
+            font-size: 24px;
+            letter-spacing: 5px;
+            margin: 15px 0;
+            height: 45px;
+        }
+
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            max-width: 250px;
+            margin: 0 auto;
+        }
+
+        .keypad button {
+            background: white;
+            color: var(--rbd-red);
+            border: none;
+            padding: 15px;
+            border-radius: 50%;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .keypad button:active {
+            transform: scale(0.9);
+        }
+
+        /* Página 2 - Jornal */
+        .jornal-container {
+            background: #f4f4f4;
+            color: #333;
+            padding: 20px;
+            border: 2px solid #ddd;
+            text-align: left;
+            box-shadow: 10px 10px 0px rgba(0,0,0,0.2);
+        }
+
+        .jornal-header {
+            border-bottom: 2px solid #333;
+            margin-bottom: 10px;
+            text-align: center;
+            font-family: 'Permanent Marker', cursive;
+        }
+
+        .jornal-img {
+            width: 100%;
+            margin: 10px 0;
+            border: 1px solid #ccc;
+        }
+
+        .jornal-text {
+            font-size: 0.95rem;
+            line-height: 1.4;
+            text-align: justify;
+            margin-bottom: 20px;
+        }
+
+        .next-btn {
+            background: var(--rbd-black);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 18px;
+            transition: all 0.3s ease;
+        }
+
+        .next-btn:hover {
+            transform: scale(1.1) rotate(2deg);
+            background: #333;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+        }
+
+        /* Página 3 - Jogo da Memória */
+        .memory-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .card {
+            aspect-ratio: 1/1;
+            perspective: 1000px;
+            cursor: pointer;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+
+        .card.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            border: 2px solid white;
+        }
+
+        .card-back {
+            background: var(--rbd-red);
+            color: black;
+            font-size: 1.2rem;
+            transform: rotateY(0deg);
+        }
+
+        .card-front {
+            background: white;
+            transform: rotateY(180deg);
+        }
+
+        .card-front img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        #reset-btn {
+            display: none;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="page1" class="page active">
+        <div class="container">
+            <img src="carolcapa.jpeg" alt="Capa" class="capa-img">
+            <h2>Minha Senha</h2>
+            <p>Uma data especial para nós</p>
+            <div class="pass-display" id="display">******</div>
+            <div class="keypad">
+                <button onclick="press(1)">1</button>
+                <button onclick="press(2)">2</button>
+                <button onclick="press(3)">3</button>
+                <button onclick="press(4)">4</button>
+                <button onclick="press(5)">5</button>
+                <button onclick="press(6)">6</button>
+                <button onclick="press(7)">7</button>
+                <button onclick="press(8)">8</button>
+                <button onclick="press(9)">9</button>
+                <button>*</button>
+                <button onclick="press(0)">0</button>
+                <button onclick="clearPass()">⌫</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="page2" class="page">
+        <button class="back-btn" onclick="showPage('page1')">←</button>
+        <div class="container">
+            <div class="jornal-container">
+                <div class="jornal-header">EDIÇÃO ESPECIAL: REBELDE</div>
+                <img src="caroljornal.jpeg" class="jornal-img">
+                <img src="carolamigas.jpeg" class="jornal-img">
+                <p class="jornal-text">
+                    Amiga, hoje parei para lembrar do quanto seus olhos brilharam naquele show do RBD em 2023; como diria a Mia, foi algo totalmente 'hardcore' e nada 'pobre de espírito'! Mesmo que eu não estivesse lá do seu lado na pista, sei que você seguiu o conselho do Miguel e não desistiu dos seus sonhos, e que, como o Giovanni sempre diz, o importante é manter o estilo (e a emoção) lá no alto. Que bom que você se permitiu viver esse momento, provando que, assim como a Roberta acredita, ser rebelde é mesmo seguir o próprio coração!
+                </p>
+            </div>
+            <br>
+            <button class="next-btn" onclick="startMemoryGame()">Próximo Passo →</button>
+        </div>
+    </div>
+
+    <div id="page3" class="page">
+        <button class="back-btn" onclick="showPage('page1')">←</button>
+        <div class="container">
+            <h2>Jogo da Memória</h2>
+            <p id="game-status">Memorize as cartas...</p>
+            <div class="memory-grid" id="grid"></div>
+            <button id="reset-btn" class="next-btn" onclick="showPage('page1')">Voltar ao Início</button>
+        </div>
+    </div>
+
+    <script>
+        // Lógica de Navegação e Senha
+        let currentPass = "";
+        const correctPass = "101123";
+
+        function press(num) {
+            if (currentPass.length < 6) {
+                currentPass += num;
+                updateDisplay();
+            }
+            if (currentPass === correctPass) {
+                setTimeout(() => {
+                    showPage('page2');
+                    clearPass();
+                }, 300);
+            }
+        }
+
+        function clearPass() {
+            currentPass = "";
+            updateDisplay();
+        }
+
+        function updateDisplay() {
+            document.getElementById('display').innerText = currentPass.padEnd(6, '*');
+        }
+
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+        }
+
+        // Jogo da Memória
+        const images = ['soy1.jpg', 'soy2.jpg', 'soy3.jpg', 'soy4.jpg', 'soy5.jpg', 'soy6.jpg'];
+        let cards = [...images, ...images];
+        let flippedCards = [];
+        let matchedCount = 0;
+
+        function startMemoryGame() {
+            showPage('page3');
+            const grid = document.getElementById('grid');
+            grid.innerHTML = '';
+            matchedCount = 0;
+            document.getElementById('reset-btn').style.display = 'none';
+            document.getElementById('game-status').innerText = "Memorize...";
+
+            // Shuffle
+            cards.sort(() => Math.random() - 0.5);
+
+            cards.forEach((img, index) => {
+                const card = document.createElement('div');
+                card.className = 'card flipped'; // Começa virada para cima
+                card.innerHTML = `
+                    <div class="card-inner">
+                        <div class="card-back">RBD</div>
+                        <div class="card-front"><img src="${img}"></div>
+                    </div>
+                `;
+                card.dataset.img = img;
+                grid.appendChild(card);
+            });
+
+            // 5 segundos para memorizar
+            setTimeout(() => {
+                document.querySelectorAll('.card').forEach(c => c.classList.remove('flipped'));
+                document.getElementById('game-status').innerText = "Encontre os pares!";
+                enableClicks();
+            }, 5000);
+        }
+
+        function enableClicks() {
+            document.querySelectorAll('.card').forEach(card => {
+                card.onclick = function() {
+                    if (this.classList.contains('flipped') || flippedCards.length === 2) return;
+                    
+                    this.classList.add('flipped');
+                    flippedCards.push(this);
+
+                    if (flippedCards.length === 2) {
+                        checkMatch();
+                    }
+                };
+            });
+        }
+
+        function checkMatch() {
+            const [c1, c2] = flippedCards;
+            if (c1.dataset.img === c2.dataset.img) {
+                matchedCount++;
+                flippedCards = [];
+                if (matchedCount === images.length) {
+                    confetti();
+                    document.getElementById('game-status').innerText = "Você conseguiu!";
+                    document.getElementById('reset-btn').style.display = 'inline-block';
+                }
+            } else {
+                setTimeout(() => {
+                    c1.classList.remove('flipped');
+                    c2.classList.remove('flipped');
+                    flippedCards = [];
+                }, 1000);
+            }
+        }
+    </script>
+</body>
+</html>
